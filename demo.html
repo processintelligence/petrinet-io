@@ -179,6 +179,25 @@
       gap: 10px;
     }
 
+    .open-model-row {
+      align-items: center;
+      display: flex;
+      gap: 8px;
+    }
+
+    .open-model-button {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .adjust-layout-checkbox {
+      flex: 0 0 auto;
+    }
+
+    .adjust-layout-checkbox .v-label {
+      white-space: nowrap;
+    }
+
     .panel-heading {
       align-items: flex-start;
       display: flex;
@@ -503,16 +522,25 @@ const pn = new PetriNetIO({
         >
           <aside class="side-panel">
             <div class="action-group">
-              <v-btn
-                block
-                color="primary"
-                prepend-icon="mdi-folder-open-outline"
-                variant="flat"
-                :disabled="!tab.ready"
-                @click="openModel(tab)"
-              >
-                Open Model
-              </v-btn>
+              <div class="open-model-row">
+                <v-btn
+                  class="open-model-button"
+                  color="primary"
+                  prepend-icon="mdi-folder-open-outline"
+                  variant="flat"
+                  :disabled="!tab.ready"
+                  @click="openModel(tab)"
+                >
+                  Open Model
+                </v-btn>
+                <v-checkbox
+                  v-model="adjustLayoutOnImport"
+                  class="adjust-layout-checkbox"
+                  density="compact"
+                  hide-details
+                  label="adjust layout"
+                ></v-checkbox>
+              </div>
 
               <v-menu>
                 <template v-slot:activator="{ props }">
@@ -579,6 +607,15 @@ const pn = new PetriNetIO({
                   @click="resizeTransitions(tab)"
                 >
                   Transitions
+                </v-btn>
+                <v-btn
+                  block
+                  prepend-icon="mdi-format-text-variant"
+                  variant="outlined"
+                  :disabled="!tab.ready"
+                  @click="resizeTransitionsByLabel(tab)"
+                >
+                  Transitions by label
                 </v-btn>
               </div>
             </div>
@@ -742,6 +779,7 @@ const pn = new PetriNetIO({
             }
           ],
           activeTabId: 'notes',
+          adjustLayoutOnImport: true,
           tabCounter: 0,
           staticText: window.localStorage.getItem('petrinet-io-demo-notes') || '',
           exportItems: [
@@ -753,7 +791,8 @@ const pn = new PetriNetIO({
           layoutItems: [
             { type: 'sugiyama', title: 'Sugiyama', icon: 'mdi-layers-triple-outline' },
             { type: 'circular', title: 'Circular', icon: 'mdi-circle-double' },
-            { type: 'force-directed', title: 'Force', icon: 'mdi-graph-outline' }
+            { type: 'force-directed', title: 'Force', icon: 'mdi-graph-outline' },
+            { type: 'graphlay', title: 'Graphlay', icon: 'mdi-sitemap-outline' }
           ]
         };
       },
@@ -903,7 +942,16 @@ const pn = new PetriNetIO({
 
           try {
             tab.errorMessage = '';
-            action(modeler);
+            const result = action(modeler);
+            if (result && typeof result.then === 'function') {
+              result
+                .then(() => this.queueRefresh(tab, 250))
+                .catch((error) => {
+                  tab.errorMessage = error.message || 'The action could not be completed.';
+                  this.queueRefresh(tab, 250);
+                });
+              return;
+            }
             this.queueRefresh(tab, 250);
           } catch (error) {
             tab.errorMessage = error.message || 'The action could not be completed.';
@@ -911,7 +959,16 @@ const pn = new PetriNetIO({
         },
         openModel(tab) {
           this.clearActivityHistory(tab);
-          this.runModeler(tab, (modeler) => modeler.loadFromFile());
+          const adjustLayout = this.adjustLayoutOnImport;
+          this.runModeler(tab, (modeler) => modeler.loadFromFile().then((imported) => {
+            if (!imported || !adjustLayout) {
+              return imported;
+            }
+
+            modeler.resizePlaces(30);
+            modeler.resizeTransitionsByLabelHeight(40);
+            return modeler.runAutoLayout('graphlay');
+          }));
           window.addEventListener('focus', () => this.queueRefresh(tab, 250), { once: true });
           this.queueRefresh(tab, 1500);
         },
@@ -939,6 +996,26 @@ const pn = new PetriNetIO({
           if (size) {
             this.runModeler(tab, (modeler) => modeler.resizeTransitions(size));
           }
+        },
+        resizeTransitionsByLabel(tab) {
+          const height = this.promptForTransitionHeight();
+          if (height !== null) {
+            this.runModeler(tab, (modeler) => modeler.resizeTransitionsByLabelHeight(height));
+          }
+        },
+        promptForTransitionHeight() {
+          const value = window.prompt('Enter height for labeled transitions:', '40');
+          if (value === null || value.trim() === '') {
+            return null;
+          }
+
+          const height = Number(value.trim());
+          if (!Number.isFinite(height) || height < 10) {
+            window.alert('Height must be a number of at least 10 pixels.');
+            return null;
+          }
+
+          return height;
         },
         promptForElementSize(elementLabel) {
           const defaultValue = elementLabel === 'transitions' ? '40' : '30';
