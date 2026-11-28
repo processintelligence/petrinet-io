@@ -9,7 +9,19 @@ window.dispatchEvent(new CustomEvent('petrinetio:ready', {
   detail: { petrinetio }
 }));
 
-bindAction('js-open-pnml', () => petrinetio.loadFromFile());
+bindAction('js-open-pnml', () => {
+  const adjustLayout = document.getElementById('js-adjust-layout')?.checked ?? true;
+
+  return petrinetio.loadFromFile().then((imported) => {
+    if (!imported || !adjustLayout) {
+      return;
+    }
+
+    petrinetio.resizePlaces(30);
+    petrinetio.resizeTransitionsByLabelHeight(40);
+    return petrinetio.runAutoLayout('graphlay');
+  });
+});
 
 bindAction('js-download-pnml', () => petrinetio.exportPNML());
 
