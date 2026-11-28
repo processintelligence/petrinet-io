@@ -45,6 +45,14 @@ bindAction('js-resize-transitions', () => {
   petrinetio.resizeTransitions(size);
 });
 
+bindAction('js-resize-transitions-by-label', () => {
+  const height = promptForTransitionHeight();
+  if (height === null) {
+    return;
+  }
+  petrinetio.resizeTransitionsByLabelHeight(height);
+});
+
 function bindAction(id, action) {
   const element = document.getElementById(id);
   if (!element) {
@@ -94,4 +102,19 @@ function promptForElementSize(elementLabel) {
     height = width;
   }
   return {width, height};
+}
+
+function promptForTransitionHeight() {
+  const value = window.prompt('Enter height for labeled transitions:', '40');
+  if (value === null || value.trim() === '') {
+    return null;
+  }
+
+  const height = Number(value.trim());
+  if (!Number.isFinite(height) || height < 10) {
+    window.alert('Height must be a number of at least 10 pixels.');
+    return null;
+  }
+
+  return height;
 }
