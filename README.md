@@ -52,6 +52,10 @@ To export the graph of the Petri net:
 ```js
 pn.getPetriNet()
 ```
+To resize labeled transitions to a chosen height and derive their widths from their labels:
+```js
+pn.resizeTransitionsByLabelHeight(40)
+```
 To automatically arrange the Petri net with Graphlay:
 ```js
 await pn.runAutoLayout('graphlay')
