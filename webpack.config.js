@@ -12,8 +12,7 @@ module.exports = {
   output: {
     path: path.resolve(__dirname, 'dist'),
     filename: '[name].js',
-    // publicPath: '/petrinet-io/',
-    publicPath: '/',
+    publicPath: 'auto',
     library: {
       name: 'PetriNetIO',
       type: 'umd'

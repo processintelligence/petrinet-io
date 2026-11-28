@@ -27,6 +27,8 @@ bindAction('js-circular', () => petrinetio.runAutoLayout('circular'));
 
 bindAction('js-force', () => petrinetio.runAutoLayout('force-directed'));
 
+bindAction('js-graphlay', () => petrinetio.runAutoLayout('graphlay'));
+
 bindAction('js-resize-places', () => {
   const size = promptForElementSize('places');
   if (!size) {
@@ -50,11 +52,19 @@ function bindAction(id, action) {
   }
 
   element.addEventListener('click', () => {
-    action();
-    window.dispatchEvent(new CustomEvent('petrinetio:model-action', {
-      detail: { id }
-    }));
+    const result = action();
+    if (result && typeof result.then === 'function') {
+      result.then(() => dispatchModelAction(id));
+      return;
+    }
+    dispatchModelAction(id);
   });
+}
+
+function dispatchModelAction(id) {
+  window.dispatchEvent(new CustomEvent('petrinetio:model-action', {
+    detail: { id }
+  }));
 }
 
 function promptForElementSize(elementLabel) {

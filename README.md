@@ -52,6 +52,10 @@ To export the graph of the Petri net:
 ```js
 pn.getPetriNet()
 ```
+To automatically arrange the Petri net with Graphlay:
+```js
+await pn.runAutoLayout('graphlay')
+```
 
 
 ## Complete Vue example
