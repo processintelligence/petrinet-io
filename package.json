@@ -1,6 +1,6 @@
 {
   "name": "petrinet-io",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Petri net modeling & simulation viewer",
   "main": "dist/petrinet-io.umd.js",
   "exports": {
@@ -11,7 +11,13 @@
   },
   "browser": "dist/petrinet-io.umd.js",
   "files": [
-    "dist",
+    "dist/petrinet-io.umd.js",
+    "dist/petrinet-io.umd.js.LICENSE.txt",
+    "dist/*.petrinet-io.umd.js",
+    "dist/*.petrinet-io.umd.js.LICENSE.txt",
+    "dist/*.woff2",
+    "dist/*.eot",
+    "dist/*.svg",
     "README.md",
     "LICENSE"
   ],
